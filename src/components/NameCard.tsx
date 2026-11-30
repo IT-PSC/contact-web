@@ -1,13 +1,62 @@
 "use client";
 
-import { useMemo, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { mediaUrl, vcardUrl } from "@/lib/api";
 import {
   contactDisplayLabel,
   contactHref,
   resolveEmployeeContacts,
 } from "@/lib/contacts";
+import {
+  resolveDepartmentName,
+  resolveEmployeeLocale,
+} from "@/lib/locale-content";
 import type { CompanySettings, Employee } from "@/lib/types";
+
+/** Reveal child animations when scrolled into view */
+function useScrollReveal<T extends HTMLElement>() {
+  const ref = useRef<T>(null);
+
+  useEffect(() => {
+    const root = ref.current;
+    if (!root) return;
+
+    const targets = root.querySelectorAll<HTMLElement>(
+      ".nc-anim, .nc-anim-scale, .nc-cta-pulse",
+    );
+
+    if (targets.length === 0) return;
+
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduced) {
+      targets.forEach((el) => el.classList.add("nc-in"));
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("nc-in");
+            observer.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.18, rootMargin: "0px 0px -8% 0px" },
+    );
+
+    targets.forEach((el) => observer.observe(el));
+    return () => observer.disconnect();
+  }, []);
+
+  return ref;
+}
 
 type Lang = "km" | "en" | "zh";
 
@@ -15,6 +64,7 @@ const labels: Record<
   Lang,
   {
     hello: string;
+    intro: string;
     name: string;
     position: string;
     department: string;
@@ -26,7 +76,8 @@ const labels: Record<
   }
 > = {
   en: {
-    hello: "HELLO! I'm",
+    hello: "HELLO!",
+    intro: "I'm",
     name: "NAME",
     position: "POSITION",
     department: "DEPARTMENT",
@@ -37,7 +88,8 @@ const labels: Record<
     languages: { km: "Khmer", en: "English", zh: "Chinese" },
   },
   km: {
-    hello: "សួស្តី! ខ្ញុំឈ្មោះ",
+    hello: "សួស្តី!",
+    intro: "ខ្ញុំឈ្មោះ",
     name: "ឈ្មោះ",
     position: "មុខតំណែង",
     department: "ផ្នែក",
@@ -48,7 +100,8 @@ const labels: Record<
     languages: { km: "ខ្មែរ", en: "អង់គ្លេស", zh: "ចិន" },
   },
   zh: {
-    hello: "你好！我是",
+    hello: "你好！",
+    intro: "我是",
     name: "姓名",
     position: "职位",
     department: "部门",
@@ -64,12 +117,13 @@ type Props = {
   employee: Employee;
   company: CompanySettings;
   departmentName: string;
+  departmentLocaleNames?: Record<string, string>;
 };
 
 function ContactIcon({ type }: { type: string }) {
   const common = {
-    width: 18,
-    height: 18,
+    width: 12,
+    height: 12,
     viewBox: "0 0 24 24",
     fill: "none",
     "aria-hidden": true as const,
@@ -135,14 +189,28 @@ function SloganText({ slogan }: { slogan: string }) {
   const words = slogan.trim().split(/\s+/).filter(Boolean);
   if (words.length === 0) return null;
 
+  // Pair words into lines: "SMART STRATEGY" / "STRONGER TOMORROW"
+  const lines: string[][] = [];
+  for (let i = 0; i < words.length; i += 2) {
+    lines.push(words.slice(i, i + 2));
+  }
+
   return (
-    <p className="relative text-[clamp(18px,5.2vw,26px)] font-extrabold uppercase leading-snug tracking-[0.08em]">
-      {words.map((word, index) => (
-        <span key={`${word}-${index}`}>
-          <span className={index % 2 === 0 ? "text-[#D4AF37]" : "text-[#111]"}>
-            {word}
-          </span>
-          {index < words.length - 1 ? " " : ""}
+    <p className="relative w-full text-left text-[clamp(20px,5.4vw,28.4px)] font-extrabold uppercase leading-[1.2] tracking-[0.1em]">
+      {lines.map((line, lineIndex) => (
+        <span key={`line-${lineIndex}`} className="block">
+          {line.map((word, wordIndex) => (
+            <span key={`${word}-${wordIndex}`}>
+              <span
+                className={
+                  wordIndex === 0 ? "text-[#C9A227]" : "text-black"
+                }
+              >
+                {word}
+              </span>
+              {wordIndex < line.length - 1 ? " " : ""}
+            </span>
+          ))}
         </span>
       ))}
     </p>
@@ -154,7 +222,7 @@ function BioText({ bio }: { bio: string }) {
   if (words.length === 0) return null;
 
   return (
-    <p className="mx-auto mt-3.5 max-w-[300px] px-2 text-[13px] leading-[1.75] text-[#2a2a2a]">
+    <p className="mx-auto mt-3.5 max-w-[360px] px-2 text-[16px] leading-[1.75] text-[#2a2a2a]">
       {words.map((word, index) => (
         <span key={`${word}-${index}`}>
           <span
@@ -173,7 +241,7 @@ function BioText({ bio }: { bio: string }) {
   );
 }
 
-/** Glass pill matching the design mockup (info + contact rows) */
+/** Glass pill matching design image 2 — soft horizontal glass gradient */
 function GlassPill({
   children,
   className = "",
@@ -183,7 +251,13 @@ function GlassPill({
 }) {
   return (
     <div
-      className={`flex items-center rounded-full border border-white/25 bg-[rgba(120,120,120,0.28)] px-4 py-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.22)] backdrop-blur-[6px] ${className}`}
+      className={`flex items-center rounded-full border border-white/30 px-4 py-2 backdrop-blur-[8px] ${className}`}
+      style={{
+        background:
+          "linear-gradient(90deg, rgba(55,55,55,0.55) 0%, rgba(130,130,130,0.42) 48%, rgba(55,55,55,0.55) 100%)",
+        boxShadow:
+          "inset 0 1px 0 rgba(255,255,255,0.32), inset 0 -1px 0 rgba(0,0,0,0.25), 0 0 0 0.5px rgba(255,255,255,0.12)",
+      }}
     >
       {children}
     </div>
@@ -192,7 +266,12 @@ function GlassPill({
 
 const TEMPLATE_BG = "/backgrounds/sandai-namecard-template.jpg";
 
-export function NameCard({ employee, company, departmentName }: Props) {
+export function NameCard({
+  employee,
+  company,
+  departmentName,
+  departmentLocaleNames,
+}: Props) {
   const [lang, setLang] = useState<Lang>("en");
   const t = labels[lang];
 
@@ -209,17 +288,36 @@ export function NameCard({ employee, company, departmentName }: Props) {
     [employee],
   );
 
+  const localized = useMemo(
+    () => resolveEmployeeLocale(employee, lang),
+    [employee, lang],
+  );
+
+  const localizedDepartment = useMemo(
+    () =>
+      resolveDepartmentName(
+        { name: departmentName, localeNames: departmentLocaleNames },
+        lang,
+        departmentName,
+      ),
+    [departmentLocaleNames, departmentName, lang],
+  );
+
   const infoRows = [
-    { label: t.name, value: employee.name },
-    { label: t.position, value: employee.position },
-    { label: t.department, value: departmentName },
+    { label: t.name, value: localized.name },
+    { label: t.position, value: localized.position },
+    { label: t.department, value: localizedDepartment },
     { label: t.email, value: employee.email },
   ];
 
-  const bioText = employee.bio || `${employee.position} · ${company.name}`;
+  const bioText =
+    localized.bio || `${localized.position} · ${company.name}`;
+
+  const scrollRef = useScrollReveal<HTMLElement>();
 
   return (
     <article
+      ref={scrollRef}
       lang={lang === "zh" ? "zh" : lang}
       className="namecard relative mx-auto w-full max-w-[430px] overflow-hidden rounded-[24px] bg-[#f3f3f3] text-white shadow-[0_28px_80px_rgba(0,0,0,0.55)]"
       style={{
@@ -229,11 +327,7 @@ export function NameCard({ employee, company, departmentName }: Props) {
         backgroundRepeat: "no-repeat",
       }}
     >
-      {/* Fallback img for WebViews that struggle with CSS background-image */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0 z-0"
-      >
+      <div aria-hidden className="pointer-events-none absolute inset-0 z-0">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={TEMPLATE_BG}
@@ -243,15 +337,14 @@ export function NameCard({ employee, company, departmentName }: Props) {
         />
       </div>
 
-      {/* Header — matches light topo hero layout */}
+      {/* Header */}
       <section className="relative z-10 px-5 pb-8 pt-8 text-center text-[#111]">
-        {/* Soft center glow behind photo (like the mockup) */}
         <div
           aria-hidden
           className="pointer-events-none absolute left-1/2 top-[40%] h-[260px] w-[260px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(255,255,255,0.95)_0%,rgba(255,255,255,0.4)_50%,transparent_72%)]"
         />
 
-        <div className="relative mx-auto mb-4 flex justify-center">
+        <div className="nc-anim nc-anim-d1 relative mx-auto mb-1 flex justify-center">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={logoSrc}
@@ -260,9 +353,8 @@ export function NameCard({ employee, company, departmentName }: Props) {
           />
         </div>
 
-        {/* Thick metallic gold double-ring — colors from design image */}
         <div
-          className="relative mx-auto mb-5 h-[152px] w-[152px] rounded-full p-[7px] shadow-[0_10px_28px_rgba(154,98,0,0.35)]"
+          className="nc-anim-scale nc-anim-d2 relative mx-auto -mt-1 mb-2 h-[152px] w-[152px] rounded-full p-[7px] shadow-[0_10px_28px_rgba(154,98,0,0.35)]"
           style={{
             background:
               "linear-gradient(145deg, #F4C065 0%, #E7A933 22%, #CD9238 48%, #AD7F27 72%, #9A6200 100%)",
@@ -280,12 +372,12 @@ export function NameCard({ employee, company, departmentName }: Props) {
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
                   src={photoSrc}
-                  alt={employee.name}
+                  alt={localized.name}
                   className="h-full w-full object-cover"
                 />
               ) : (
                 <div className="flex h-full w-full items-center justify-center bg-[linear-gradient(145deg,#2a2a2a,#D4AF37)] text-[36px] font-bold text-black">
-                  {employee.name
+                  {localized.name
                     .split(" ")
                     .slice(0, 2)
                     .map((part) => part[0]?.toUpperCase() ?? "")
@@ -296,23 +388,29 @@ export function NameCard({ employee, company, departmentName }: Props) {
           </div>
         </div>
 
-        <h1 className="relative text-[clamp(22px,5.8vw,28px)] font-extrabold leading-tight tracking-tight text-black">
-          {`${t.hello} ${employee.name}.`}
+        <h1 className="nc-anim nc-anim-d3 relative text-center font-extrabold leading-[1.1] tracking-tight text-black">
+          <span className="block text-[clamp(20px,5.2vw,24px)]">{t.hello}</span>
+          <span className="mt-0.5 block text-[clamp(20px,5.2vw,24px)]">
+            {`${t.intro} ${localized.name}.`}
+          </span>
         </h1>
-        <div className="relative">
+        <div className="nc-anim nc-anim-d4 relative pb-8 pt-2">
           <BioText bio={bioText} />
         </div>
       </section>
 
-      {/* Professional info — glass pills like design mockup */}
-      <section className="relative z-10 px-5 pb-12 pt-12">
-        <div className="space-y-2.5">
-          {infoRows.map((row) => (
-            <GlassPill key={row.label} className="justify-between gap-3">
-              <span className="shrink-0 text-[11px] font-semibold uppercase tracking-[0.12em] text-white/90">
+      {/* Info text only — pushed down with padding; background stays put */}
+      <section className="relative z-10 px-8 pb-20 pt-32">
+        <div className="mx-auto mb-16 w-full max-w-[400px] space-y-3">
+          {infoRows.map((row, index) => (
+            <GlassPill
+              key={row.label}
+              className={`nc-anim gap-3 nc-anim-d${Math.min(index + 4, 8)}`}
+            >
+              <span className="w-[36%] shrink-0 text-[12px] font-semibold uppercase tracking-[0.12em] text-white">
                 {row.label}:
               </span>
-              <span className="min-w-0 truncate text-right text-[14px] font-bold text-white">
+              <span className="min-w-0 flex-1 truncate text-center text-[14px] font-bold text-white">
                 {row.value}
               </span>
             </GlassPill>
@@ -320,18 +418,18 @@ export function NameCard({ employee, company, departmentName }: Props) {
         </div>
       </section>
 
-      {/* Slogan — light geometric zone */}
-      <section className="relative z-10 px-6 py-12 text-center">
+      {/* Slogan */}
+      <section className="nc-anim nc-anim-d5 relative z-10 px-5 py-12 text-left">
         <SloganText slogan={company.slogan} />
       </section>
 
-      {/* Personal contacts — dark bottom zone */}
+      {/* Personal contacts */}
       <section className="relative z-10 px-5 pb-8 pt-10">
-        <h2 className="mb-5 text-center text-[15px] font-bold tracking-[0.2em] text-white">
+        <h2 className="nc-anim nc-anim-d5 mb-5 text-center text-[clamp(20px,5.4vw,28px)] font-extrabold uppercase tracking-[0.1em] text-white">
           {t.personalContact}
         </h2>
 
-        <div className="space-y-2.5">
+        <div className="mx-auto w-full max-w-[440px] space-y-3">
           {contacts.length === 0 ? (
             <GlassPill className="justify-center">
               <span className="text-[13px] text-white/55">
@@ -339,19 +437,25 @@ export function NameCard({ employee, company, departmentName }: Props) {
               </span>
             </GlassPill>
           ) : (
-            contacts.map((item) => (
+            contacts.map((item, index) => (
               <a
                 key={`${item.type}-${item.label}`}
                 href={item.href}
                 {...(item.type === "phone"
                   ? {}
                   : { target: "_blank", rel: "noreferrer" })}
-                className="flex items-center gap-3 rounded-full border border-white/25 bg-[rgba(120,120,120,0.28)] px-3 py-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.22)] backdrop-blur-[6px] transition hover:border-[#E7A933]/55 hover:bg-[rgba(140,140,140,0.35)]"
+                className={`nc-anim nc-pill-hover relative flex items-center justify-center rounded-full border border-white/40 px-10 py-2.5 backdrop-blur-[10px] hover:border-white/55 nc-anim-d${Math.min(index + 5, 8)}`}
+                style={{
+                  background:
+                    "linear-gradient(180deg, rgba(110,110,110,0.45) 0%, rgba(50,50,50,0.58) 100%)",
+                  boxShadow:
+                    "inset 0 1px 0 rgba(255,255,255,0.3), inset 0 -1px 0 rgba(0,0,0,0.22)",
+                }}
               >
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/20 bg-black/45">
+                <span className="absolute left-2.5 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full border border-white/60 bg-transparent">
                   <ContactIcon type={item.type} />
                 </span>
-                <span className="truncate text-[13px] font-medium text-white">
+                <span className="truncate text-center text-[14px] font-medium text-white">
                   {item.label}
                 </span>
               </a>
@@ -359,21 +463,29 @@ export function NameCard({ employee, company, departmentName }: Props) {
           )}
         </div>
 
-        <div className="mt-8 text-center">
-          <p className="mb-3 text-[12px] font-bold tracking-[0.22em] text-white">
+        <div className="nc-anim nc-anim-d7 text-center">
+          <p className="pt-4 pb-4 text-[clamp(20px,5.4vw,28px)] font-extrabold uppercase tracking-[0.1em] text-white">
             {t.language}
           </p>
-          <div className="flex flex-wrap items-center justify-center gap-2.5">
+          <div className="flex flex-wrap items-center justify-center gap-3">
             {(Object.keys(labels) as Lang[]).map((code) => (
               <button
                 key={code}
                 type="button"
                 onClick={() => setLang(code)}
-                className={`min-w-[78px] rounded-md px-3.5 py-1.5 text-[12px] font-semibold transition ${
+                className={`nc-pill-hover min-w-[120px] rounded-full border px-8 py-1.5 text-[12px] font-semibold text-white backdrop-blur-[8px] ${
                   lang === code
-                    ? "bg-[#D4AF37] text-black"
-                    : "border border-white/25 bg-transparent text-white/80 hover:border-[#D4AF37]/50"
+                    ? "border-white/55"
+                    : "border-white/30 hover:border-white/45"
                 }`}
+                style={{
+                  background:
+                    lang === code
+                      ? "linear-gradient(180deg, rgba(140,140,140,0.5) 0%, rgba(70,70,70,0.6) 100%)"
+                      : "linear-gradient(180deg, rgba(110,110,110,0.38) 0%, rgba(50,50,50,0.5) 100%)",
+                  boxShadow:
+                    "inset 0 1px 0 rgba(255,255,255,0.28), inset 0 -1px 0 rgba(0,0,0,0.2)",
+                }}
               >
                 {t.languages[code]}
               </button>
@@ -383,7 +495,11 @@ export function NameCard({ employee, company, departmentName }: Props) {
 
         <a
           href={vcardUrl(employee.slug)}
-          className="mt-7 flex w-full items-center justify-center rounded-full bg-[linear-gradient(135deg,#F0D78C_0%,#D4AF37_45%,#C5A028_100%)] px-5 py-3.5 text-[15px] font-bold text-white shadow-[0_12px_28px_rgba(212,175,55,0.4)] transition hover:brightness-105"
+          className="nc-anim nc-anim-d8 nc-cta-pulse mt-7 flex w-full items-center justify-center rounded-full px-5 py-1.5 text-[22px] font-bold text-white transition hover:brightness-105"
+          style={{
+            background:
+              "linear-gradient(90deg, #C9A227 0%, #E8C65A 38%, #D4AF37 55%, #B8922A 100%)",
+          }}
         >
           {t.addToContact}
         </a>

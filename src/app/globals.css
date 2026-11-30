@@ -67,3 +67,112 @@ a {
     transform: translateY(0);
   }
 }
+
+@keyframes nc-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes nc-scale-in {
+  from {
+    opacity: 0;
+    transform: scale(0.82);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes nc-shimmer {
+  0%,
+  100% {
+    filter: brightness(1);
+  }
+  50% {
+    filter: brightness(1.08);
+  }
+}
+
+/* Hidden until scrolled into view */
+.nc-anim,
+.nc-anim-scale {
+  opacity: 0;
+  will-change: opacity, transform;
+}
+
+.nc-anim.nc-in {
+  animation: nc-fade-up 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.nc-anim-scale.nc-in {
+  animation: nc-scale-in 0.75s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.nc-anim-d1.nc-in {
+  animation-delay: 0.06s;
+}
+.nc-anim-d2.nc-in {
+  animation-delay: 0.12s;
+}
+.nc-anim-d3.nc-in {
+  animation-delay: 0.18s;
+}
+.nc-anim-d4.nc-in {
+  animation-delay: 0.24s;
+}
+.nc-anim-d5.nc-in {
+  animation-delay: 0.3s;
+}
+.nc-anim-d6.nc-in {
+  animation-delay: 0.36s;
+}
+.nc-anim-d7.nc-in {
+  animation-delay: 0.42s;
+}
+.nc-anim-d8.nc-in {
+  animation-delay: 0.48s;
+}
+
+.nc-anim.nc-cta-pulse.nc-in {
+  animation:
+    nc-fade-up 0.7s cubic-bezier(0.22, 1, 0.36, 1) both,
+    nc-shimmer 2.8s ease-in-out 1s infinite;
+}
+
+.nc-pill-hover {
+  transition:
+    transform 0.25s ease,
+    border-color 0.25s ease,
+    filter 0.25s ease;
+}
+
+.nc-pill-hover:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.06);
+}
+
+.nc-pill-hover:active {
+  transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .namecard,
+  .physical-card,
+  .nc-anim,
+  .nc-anim-scale,
+  .nc-cta-pulse {
+    animation: none !important;
+    opacity: 1 !important;
+  }
+
+  .nc-pill-hover {
+    transition: none;
+  }
+}

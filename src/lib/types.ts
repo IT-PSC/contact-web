@@ -25,11 +25,18 @@ export type ContactLink = {
   label: string;
 };
 
+export type EmployeeLocaleContent = {
+  name: string;
+  bio: string;
+  position: string;
+};
+
 export type Employee = {
   id: string;
   name: string;
   bio: string;
   position: string;
+  localeContent?: Record<string, EmployeeLocaleContent>;
   departmentId: string;
   email: string;
   photoUrl: string;
@@ -49,4 +56,5 @@ export type CardPayload = {
   employee: Employee;
   company: CompanySettings;
   departmentName: string;
+  departmentLocaleNames?: Record<string, string>;
 };
