@@ -1,4 +1,4 @@
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Khmer:wght@400;500;600;700&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Dangrek&family=Kantumruy+Pro:wght@400;500;600;700&display=swap");
 @import "tailwindcss";
 
 :root {
@@ -6,10 +6,13 @@
   --gold: #d4af37;
   --gold-soft: #f0d78c;
   --ink: #050505;
+  --font-headline: "Kantumruy Pro", "Dangrek", "PingFang SC", "Noto Sans SC", sans-serif;
+  --font-body: "Dangrek", "Kantumruy Pro", "PingFang SC", "Noto Sans SC", sans-serif;
 }
 
 @theme inline {
-  --font-sans: "Inter", "Noto Sans Khmer", sans-serif;
+  --font-sans: "Dangrek", "Kantumruy Pro", "PingFang SC", "Noto Sans SC", sans-serif;
+  --font-headline: "Kantumruy Pro", "Dangrek", "PingFang SC", "Noto Sans SC", sans-serif;
 }
 
 * {
@@ -28,7 +31,8 @@ body {
 body {
   margin: 0;
   color: #f3f3f3;
-  font-family: "Inter", "Noto Sans Khmer", sans-serif;
+  font-family: var(--font-body);
+  font-weight: 400;
   background:
     radial-gradient(900px 480px at 50% -8%, rgba(212, 175, 55, 0.16), transparent 55%),
     linear-gradient(180deg, #050505 0%, #111 55%, #0a0a0a 100%);
@@ -37,10 +41,32 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
+h1,
+h2,
+h3,
+.font-headline {
+  font-family: var(--font-headline);
+}
+
+.font-body {
+  font-family: var(--font-body);
+  font-weight: 400;
+}
+
 html[lang="km"] body,
 [lang="km"] {
-  font-family: "Noto Sans Khmer", "Inter", sans-serif;
   line-height: 1.7;
+}
+
+[lang="zh"] {
+  font-family: "PingFang SC", "Noto Sans SC", "Kantumruy Pro", sans-serif;
+}
+
+[lang="zh"] h1,
+[lang="zh"] h2,
+[lang="zh"] h3,
+[lang="zh"] .font-headline {
+  font-family: "PingFang SC", "Noto Sans SC", "Kantumruy Pro", sans-serif;
 }
 
 a {
@@ -100,11 +126,21 @@ a {
   }
 }
 
-/* Hidden until scrolled into view */
+/* Keep content visible until JS can run the reveal animation */
 .nc-anim,
 .nc-anim-scale {
+  opacity: 1;
+}
+
+.nc-ready .nc-anim,
+.nc-ready .nc-anim-scale {
   opacity: 0;
   will-change: opacity, transform;
+}
+
+.nc-ready .nc-anim.nc-in,
+.nc-ready .nc-anim-scale.nc-in {
+  opacity: 1;
 }
 
 .nc-anim.nc-in {

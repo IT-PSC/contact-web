@@ -67,7 +67,7 @@ function ContactRow({
       <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-[#D4AF37]/70 text-[#D4AF37]">
         {icon}
       </span>
-      <p className="min-w-0 pt-0.5 text-[11px] leading-snug text-white/90 sm:text-[12px]">
+      <p className="font-body min-w-0 pt-0.5 text-[11px] font-normal leading-snug text-white/90 sm:text-[12px]">
         {children}
       </p>
     </div>
@@ -116,7 +116,7 @@ export function PhysicalCard({ employee, company }: Props) {
   return (
     <div className="mx-auto flex w-full max-w-[720px] flex-col items-center gap-5 px-3 py-8 sm:py-12">
       <article
-        className="physical-card relative w-full overflow-hidden rounded-[18px] border border-[#D4AF37]/25 shadow-[0_24px_60px_rgba(0,0,0,0.55)]"
+        className="physical-card font-body relative w-full overflow-hidden rounded-[18px] border border-[#D4AF37]/25 shadow-[0_24px_60px_rgba(0,0,0,0.55)]"
         style={{
           background:
             "radial-gradient(120% 90% at 100% 10%, rgba(212,175,55,0.18), transparent 42%), linear-gradient(135deg, #1a1a1a 0%, #0c0c0c 48%, #151515 100%)",
@@ -126,13 +126,13 @@ export function PhysicalCard({ employee, company }: Props) {
 
         <div className="relative z-10 grid gap-6 p-5 sm:grid-cols-[1.15fr_0.85fr] sm:gap-4 sm:p-7">
           <div className="min-w-0">
-            <p className="text-[13px] font-semibold tracking-[0.14em] text-[#D4AF37] sm:text-[14px]">
+            <p className="font-headline text-[13px] font-semibold tracking-[0.14em] text-[#D4AF37] sm:text-[14px]">
               {company.name}
             </p>
-            <h1 className="mt-1 text-[22px] font-extrabold uppercase tracking-[0.04em] text-white sm:text-[28px]">
+            <h1 className="font-headline mt-1 text-[22px] font-bold uppercase tracking-[0.04em] text-white sm:text-[28px]">
               {employee.name}
             </h1>
-            <p className="mt-2 text-[13px] font-medium text-white/85 sm:text-[14px]">
+            <p className="font-body mt-2 text-[13px] font-normal text-white/85 sm:text-[14px]">
               {employee.position}
             </p>
             <div className="mt-2 h-px w-16 bg-gradient-to-r from-[#D4AF37] to-transparent" />
@@ -159,7 +159,7 @@ export function PhysicalCard({ employee, company }: Props) {
                 includeMargin={false}
               />
             </div>
-            <p className="max-w-[160px] text-center text-[10px] leading-snug tracking-[0.08em] text-[#D4AF37]/85 sm:text-right">
+            <p className="font-body max-w-[160px] text-center text-[10px] font-normal leading-snug tracking-[0.08em] text-[#D4AF37]/85 sm:text-right">
               Scan for digital namecard
             </p>
           </div>
@@ -168,7 +168,7 @@ export function PhysicalCard({ employee, company }: Props) {
 
       <Link
         href={digitalHref}
-        className="rounded-full border border-[#D4AF37]/40 bg-[#D4AF37]/10 px-5 py-2.5 text-[13px] font-semibold text-[#F0D78C] transition hover:bg-[#D4AF37]/20"
+        className="font-headline rounded-full border border-[#D4AF37]/40 bg-[#D4AF37]/10 px-5 py-2.5 text-[13px] font-semibold text-[#F0D78C] transition hover:bg-[#D4AF37]/20"
       >
         Open digital namecard →
       </Link>
