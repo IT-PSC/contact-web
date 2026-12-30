@@ -8,6 +8,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { handleAddToContactClick } from "@/lib/add-contact";
 import { mediaUrl, vcardUrl } from "@/lib/api";
 import {
   contactDisplayLabel,
@@ -533,6 +534,13 @@ export function NameCard({
 
         <a
           href={vcardUrl(employee.slug)}
+          onClick={(event) =>
+            handleAddToContactClick(event, {
+              employee,
+              company,
+              fallbackPath: vcardUrl(employee.slug),
+            })
+          }
           className="nc-anim nc-anim-d8 nc-cta-pulse font-headline mt-7 flex w-full items-center justify-center rounded-full px-5 py-1.5 text-[22px] font-bold text-white transition hover:brightness-105"
           style={{
             background:
