@@ -8,7 +8,10 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { handleAddToContactClick } from "@/lib/add-contact";
+import {
+  handleAddToContactClick,
+  resolveAddToContactHref,
+} from "@/lib/add-contact";
 import { mediaUrl, vcardUrl } from "@/lib/api";
 import {
   contactDisplayLabel,
@@ -312,7 +315,16 @@ export function NameCard({
   contactTypes,
 }: Props) {
   const [lang, setLang] = useState<Lang>("en");
+  const [addToContactHref, setAddToContactHref] = useState(() =>
+    vcardUrl(employee.slug),
+  );
   const t = labels[lang];
+
+  useLayoutEffect(() => {
+    setAddToContactHref(
+      resolveAddToContactHref(employee, company, vcardUrl(employee.slug)),
+    );
+  }, [company, employee]);
 
   const logoSrc = mediaUrl(company.logoUrl) || "/sandai-logo.png";
   const photoSrc = mediaUrl(employee.photoUrl);
@@ -533,7 +545,7 @@ export function NameCard({
         </div>
 
         <a
-          href={vcardUrl(employee.slug)}
+          href={addToContactHref}
           onClick={(event) =>
             handleAddToContactClick(event, {
               employee,

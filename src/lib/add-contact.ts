@@ -170,7 +170,7 @@ export function buildAndroidContactIntentUrl(
 ): string {
   const extras: string[] = [
     "action=android.intent.action.INSERT",
-    "type=vnd.android.cursor.dir/contact",
+    "type=vnd.android.cursor.dir/raw_contact",
   ];
 
   const addExtra = (key: string, value: string | undefined) => {
@@ -194,7 +194,7 @@ export function buildAndroidContactIntentUrl(
   addExtra("notes", noteParts.join(" | "));
   addExtra("browser_fallback_url", fallbackUrl);
 
-  return `intent:#Intent;${extras.join(";")};end`;
+  return `intent://vnd.android.cursor.dir/raw_contact/#Intent;${extras.join(";")};end`;
 }
 
 export function isIosDevice(nav: NavigatorLike = navigator): boolean {
@@ -203,48 +203,30 @@ export function isIosDevice(nav: NavigatorLike = navigator): boolean {
   return nav.platform === "MacIntel" && (nav.maxTouchPoints ?? 0) > 1;
 }
 
-export function isAndroidChromeBrowser(ua: string = navigator.userAgent): boolean {
-  if (!/Android/i.test(ua)) return false;
-  if (/HarmonyOS|OpenHarmony|ArkWeb|HuaweiBrowser/i.test(ua)) return false;
-  if (/; wv\)|FBAN|FBAV|Instagram|Line\/|MicroMessenger|Telegram|WhatsApp/i.test(ua)) {
-    return false;
-  }
-  if (/EdgA|OPR\/|SamsungBrowser|Firefox|UCBrowser|MiuiBrowser|HuaweiBrowser/i.test(ua)) {
-    return false;
-  }
-  return /Chrome\/\d+/i.test(ua);
-}
-
-function absoluteUrl(path: string): string {
-  return new URL(path, window.location.origin).href;
+export function isAndroidContactClient(ua: string = navigator.userAgent): boolean {
+  return /Android|HarmonyOS|OpenHarmony|HuaweiBrowser|ArkWeb/i.test(ua);
 }
 
 function openIosContactPreview(vcard: string) {
   window.location.assign(buildVCardDataUri(vcard));
 }
 
-function launchAndroidContactIntent(intentUrl: string, fallbackUrl: string) {
-  let leftPage = false;
-  const markLeft = () => {
-    leftPage = true;
-  };
-
-  const onVisibility = () => {
-    if (document.hidden) markLeft();
-  };
-
-  window.addEventListener("pagehide", markLeft);
-  document.addEventListener("visibilitychange", onVisibility);
-
+function launchAndroidContactIntent(intentUrl: string) {
   window.location.href = intentUrl;
+}
 
-  window.setTimeout(() => {
-    window.removeEventListener("pagehide", markLeft);
-    document.removeEventListener("visibilitychange", onVisibility);
-    if (!leftPage && !document.hidden) {
-      window.location.href = fallbackUrl;
-    }
-  }, 1800);
+export function resolveAddToContactHref(
+  employee: Employee,
+  company: CompanySettings,
+  fallbackPath: string,
+): string {
+  if (typeof window === "undefined") return fallbackPath;
+  if (isIosDevice() || !isAndroidContactClient()) return fallbackPath;
+
+  return buildAndroidContactIntentUrl(
+    buildContactPayload(employee, company),
+    window.location.href,
+  );
 }
 
 export function handleAddToContactClick(
@@ -273,15 +255,13 @@ export function handleAddToContactClick(
     return;
   }
 
-  if (isAndroidChromeBrowser()) {
+  if (isAndroidContactClient()) {
     event.preventDefault();
-    const fallbackUrl = absoluteUrl(input.fallbackPath);
     launchAndroidContactIntent(
       buildAndroidContactIntentUrl(
         buildContactPayload(input.employee, input.company),
-        fallbackUrl,
+        window.location.href,
       ),
-      fallbackUrl,
     );
   }
 }
