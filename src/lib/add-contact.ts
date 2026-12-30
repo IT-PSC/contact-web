@@ -200,9 +200,15 @@ export function buildAndroidContactIntentUrl(
 
   addExtra("name", payload.name);
   addExtra("phone", payload.phones[0]);
+  if (payload.phones[0]?.trim()) {
+    extras.push("i.phone_type=2");
+  }
   addExtra("secondary_phone", payload.phones[1]);
   addExtra("tertiary_phone", payload.phones[2]);
   addExtra("email", payload.email);
+  if (payload.email.trim()) {
+    extras.push("i.email_type=2");
+  }
   addExtra("company", payload.company);
   addExtra("job_title", payload.title);
 
@@ -260,6 +266,24 @@ function parseAndroidBridgeResult(raw: string): AndroidContactBridgeResult {
     // The native bridge always returns JSON; treat anything else as failure.
   }
   return { ok: false, error: "invalid_bridge_response" };
+}
+
+function nativeBridgeErrorMessage(error?: string): string {
+  switch (error) {
+    case "missing_fields":
+      return "This card does not include enough contact information to save.";
+    case "untrusted_origin":
+      return "This page is not allowed to open Contacts.";
+    case "contacts_unavailable":
+      return "The Contacts app is not available on this device.";
+    case "invalid_payload":
+    case "invalid_bridge_response":
+      return "This card could not be read. Try again.";
+    case "bridge_unavailable":
+      return "Open this card in the SANDAI Contact app to save it to Contacts.";
+    default:
+      return "Contacts could not be opened. Try again.";
+  }
 }
 
 function openNativeAndroidContact(
@@ -442,9 +466,11 @@ export function handleAddToContactClick(
         logAddContact("native Android Contacts editor requested", result);
       } else {
         warnAddContact("native Android Contacts launch failed", result);
+        window.alert(nativeBridgeErrorMessage(result.error));
       }
     } catch (error) {
       warnAddContact("native Android bridge threw", error);
+      window.alert(nativeBridgeErrorMessage());
     }
     return;
   }
