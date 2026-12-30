@@ -28,6 +28,8 @@ const DEFAULT_LANGUAGE_LABELS: Record<string, string> = {
   korean: "Korean",
 };
 
+const ADD_CONTACT_LOG = "[add-contact]";
+
 function escapeVCard(value: string): string {
   return value
     .replace(/\\/g, "\\\\")
@@ -71,6 +73,22 @@ function spokenLanguageLabel(code: string): string {
 
 function phoneKey(value: string): string {
   return value.replace(/[^\d+]/g, "");
+}
+
+function logAddContact(message: string, details?: unknown) {
+  if (details === undefined) {
+    console.info(`${ADD_CONTACT_LOG} ${message}`);
+    return;
+  }
+  console.info(`${ADD_CONTACT_LOG} ${message}`, details);
+}
+
+function warnAddContact(message: string, details?: unknown) {
+  if (details === undefined) {
+    console.warn(`${ADD_CONTACT_LOG} ${message}`);
+    return;
+  }
+  console.warn(`${ADD_CONTACT_LOG} ${message}`, details);
 }
 
 export function buildContactPayload(
@@ -170,7 +188,8 @@ export function buildAndroidContactIntentUrl(
 ): string {
   const extras: string[] = [
     "action=android.intent.action.INSERT",
-    "type=vnd.android.cursor.dir/raw_contact",
+    "category=android.intent.category.DEFAULT",
+    "type=vnd.android.cursor.dir/contact",
   ];
 
   const addExtra = (key: string, value: string | undefined) => {
@@ -194,7 +213,7 @@ export function buildAndroidContactIntentUrl(
   addExtra("notes", noteParts.join(" | "));
   addExtra("browser_fallback_url", fallbackUrl);
 
-  return `intent://vnd.android.cursor.dir/raw_contact/#Intent;${extras.join(";")};end`;
+  return `intent:#Intent;${extras.join(";")};end`;
 }
 
 export function isIosDevice(nav: NavigatorLike = navigator): boolean {
@@ -203,29 +222,102 @@ export function isIosDevice(nav: NavigatorLike = navigator): boolean {
   return nav.platform === "MacIntel" && (nav.maxTouchPoints ?? 0) > 1;
 }
 
+export function isIosUserAgent(ua: string): boolean {
+  return /iPhone|iPad|iPod/i.test(ua);
+}
+
 export function isAndroidContactClient(ua: string = navigator.userAgent): boolean {
   return /Android|HarmonyOS|OpenHarmony|HuaweiBrowser|ArkWeb/i.test(ua);
+}
+
+export function isHuaweiOrHarmonyClient(ua: string): boolean {
+  return /HuaweiBrowser|HarmonyOS|OpenHarmony|ArkWeb|HUAWEI|HONOR/i.test(ua);
+}
+
+export function describeAddContactClient(ua: string, nav?: NavigatorLike) {
+  const ios = nav ? isIosDevice(nav) : isIosUserAgent(ua);
+  const android = !ios && isAndroidContactClient(ua);
+  return {
+    userAgent: ua,
+    ios,
+    android,
+    huaweiOrHarmony: isHuaweiOrHarmonyClient(ua),
+    desktop: !ios && !android,
+  };
 }
 
 function openIosContactPreview(vcard: string) {
   window.location.assign(buildVCardDataUri(vcard));
 }
 
-function launchAndroidContactIntent(intentUrl: string) {
-  window.location.href = intentUrl;
+function watchAndroidIntentLaunch(intentUrl: string) {
+  const startedAt = Date.now();
+  const timer = window.setTimeout(() => {
+    if (document.visibilityState === "hidden") {
+      logAddContact("page hidden after intent launch; Contacts may have opened", {
+        elapsedMs: Date.now() - startedAt,
+        intentUrl,
+      });
+      return;
+    }
+
+    warnAddContact(
+      "page still visible after intent launch; browser may have blocked intent:// or Contacts INSERT is not available from the browser",
+      {
+        elapsedMs: Date.now() - startedAt,
+        intentUrl,
+        userAgent: navigator.userAgent,
+        huaweiOrHarmony: isHuaweiOrHarmonyClient(navigator.userAgent),
+      },
+    );
+  }, 1600);
+
+  const onHide = () => {
+    window.clearTimeout(timer);
+    logAddContact("page hidden after intent launch; Contacts may have opened", {
+      elapsedMs: Date.now() - startedAt,
+      intentUrl,
+    });
+    document.removeEventListener("visibilitychange", onHide);
+    window.removeEventListener("pagehide", onHide);
+  };
+
+  document.addEventListener("visibilitychange", onHide);
+  window.addEventListener("pagehide", onHide);
 }
 
 export function resolveAddToContactHref(
   employee: Employee,
   company: CompanySettings,
   fallbackPath: string,
+  pageUrl?: string,
 ): string {
-  if (typeof window === "undefined") return fallbackPath;
-  if (isIosDevice() || !isAndroidContactClient()) return fallbackPath;
+  if (typeof window === "undefined" && !pageUrl) return fallbackPath;
+
+  const ua =
+    typeof navigator === "undefined" ? "" : navigator.userAgent;
+  if (typeof navigator !== "undefined" && isIosDevice()) return fallbackPath;
+  if (!isAndroidContactClient(ua)) return fallbackPath;
 
   return buildAndroidContactIntentUrl(
     buildContactPayload(employee, company),
-    window.location.href,
+    pageUrl || window.location.href,
+  );
+}
+
+export function buildServerAddToContactHref(input: {
+  employee: Employee;
+  company: CompanySettings;
+  fallbackPath: string;
+  userAgent: string;
+  pageUrl: string;
+}): string {
+  if (isIosUserAgent(input.userAgent)) return input.fallbackPath;
+  if (!isAndroidContactClient(input.userAgent)) return input.fallbackPath;
+
+  return buildAndroidContactIntentUrl(
+    buildContactPayload(input.employee, input.company),
+    input.pageUrl,
   );
 }
 
@@ -238,6 +330,7 @@ export function handleAddToContactClick(
     shiftKey: boolean;
     altKey: boolean;
     preventDefault: () => void;
+    currentTarget?: EventTarget | null;
   },
   input: {
     employee: Employee;
@@ -245,23 +338,71 @@ export function handleAddToContactClick(
     fallbackPath: string;
   },
 ) {
-  if (event.defaultPrevented) return;
+  const ua = navigator.userAgent;
+  const client = describeAddContactClient(ua, navigator);
+  const currentHref =
+    event.currentTarget instanceof HTMLAnchorElement
+      ? event.currentTarget.getAttribute("href")
+      : null;
+
+  logAddContact("button clicked", {
+    defaultPrevented: event.defaultPrevented,
+    button: event.button,
+    currentHref,
+    fallbackPath: input.fallbackPath,
+  });
+  logAddContact("device/browser detected", client);
+
+  if (event.defaultPrevented) {
+    warnAddContact("click already prevented before handler ran");
+    return;
+  }
   if (event.button !== 0) return;
   if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
 
-  if (isIosDevice()) {
+  if (client.ios) {
     event.preventDefault();
-    openIosContactPreview(buildContactVCard(input.employee, input.company));
+    logAddContact("iOS vCard handoff attempted");
+    try {
+      openIosContactPreview(buildContactVCard(input.employee, input.company));
+    } catch (error) {
+      warnAddContact("iOS vCard handoff failed", error);
+    }
     return;
   }
 
-  if (isAndroidContactClient()) {
-    event.preventDefault();
-    launchAndroidContactIntent(
-      buildAndroidContactIntentUrl(
-        buildContactPayload(input.employee, input.company),
-        window.location.href,
-      ),
+  if (client.android) {
+    const intentUrl = buildAndroidContactIntentUrl(
+      buildContactPayload(input.employee, input.company),
+      window.location.href,
     );
+    logAddContact("intent URL generated", intentUrl);
+
+    if (client.huaweiOrHarmony) {
+      warnAddContact(
+        "Huawei/HarmonyOS browser detected; intent:// is often unsupported, and HarmonyOS Contacts has no public browser deep link",
+      );
+    }
+
+    if (currentHref?.startsWith("intent:")) {
+      logAddContact("intent launch attempted via native anchor click", intentUrl);
+      watchAndroidIntentLaunch(intentUrl);
+      return;
+    }
+
+    event.preventDefault();
+    logAddContact("intent launch attempted via click handler", intentUrl);
+    try {
+      window.location.href = intentUrl;
+      watchAndroidIntentLaunch(intentUrl);
+    } catch (error) {
+      warnAddContact("intent launch threw", error);
+    }
+    return;
   }
+
+  logAddContact("desktop/unsupported mobile client; using vCard href", {
+    currentHref,
+    fallbackPath: input.fallbackPath,
+  });
 }

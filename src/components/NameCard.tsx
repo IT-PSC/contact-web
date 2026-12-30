@@ -148,6 +148,7 @@ type Props = {
   departmentName: string;
   departmentLocaleNames?: Record<string, string>;
   contactTypes?: ContactTypeDef[];
+  initialAddToContactHref?: string;
 };
 
 function SloganText({ slogan }: { slogan: string }) {
@@ -313,10 +314,11 @@ export function NameCard({
   departmentName,
   departmentLocaleNames,
   contactTypes,
+  initialAddToContactHref,
 }: Props) {
   const [lang, setLang] = useState<Lang>("en");
-  const [addToContactHref, setAddToContactHref] = useState(() =>
-    vcardUrl(employee.slug),
+  const [addToContactHref, setAddToContactHref] = useState(
+    () => initialAddToContactHref || vcardUrl(employee.slug),
   );
   const t = labels[lang];
 
