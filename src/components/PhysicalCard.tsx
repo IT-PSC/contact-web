@@ -64,7 +64,7 @@ function ContactRow({
 }) {
   return (
     <div className="flex items-start gap-2.5">
-      <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-[#D4AF37]/70 text-[#D4AF37]">
+      <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-[#D89C13]/70 text-[#D89C13]">
         {icon}
       </span>
       <p className="font-body min-w-0 pt-0.5 text-[11px] font-normal leading-snug text-white/90 sm:text-[12px]">
@@ -84,9 +84,9 @@ function LightningMark() {
     >
       <defs>
         <linearGradient id="boltGold" x1="40" y1="20" x2="280" y2="400" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#F5E6A8" />
-          <stop offset="0.45" stopColor="#D4AF37" />
-          <stop offset="1" stopColor="#8A6A14" />
+          <stop stopColor="#EED89D" />
+          <stop offset="0.45" stopColor="#D89C13" />
+          <stop offset="1" stopColor="#8A6410" />
         </linearGradient>
       </defs>
       <path
@@ -116,17 +116,17 @@ export function PhysicalCard({ employee, company }: Props) {
   return (
     <div className="mx-auto flex w-full max-w-[720px] flex-col items-center gap-5 px-3 py-8 sm:py-12">
       <article
-        className="physical-card font-body relative w-full overflow-hidden rounded-[18px] border border-[#D4AF37]/25 shadow-[0_24px_60px_rgba(0,0,0,0.55)]"
+        className="physical-card font-body relative w-full overflow-hidden rounded-[18px] border border-[#D89C13]/25 shadow-[0_24px_60px_rgba(0,0,0,0.55)]"
         style={{
           background:
-            "radial-gradient(120% 90% at 100% 10%, rgba(212,175,55,0.18), transparent 42%), linear-gradient(135deg, #1a1a1a 0%, #0c0c0c 48%, #151515 100%)",
+            "radial-gradient(120% 90% at 100% 10%, rgba(216,156,19,0.2), transparent 42%), linear-gradient(135deg, #252525 0%, #252525 48%, #1c1c1c 100%)",
         }}
       >
         <LightningMark />
 
         <div className="relative z-10 grid gap-6 p-5 sm:grid-cols-[1.15fr_0.85fr] sm:gap-4 sm:p-7">
           <div className="min-w-0">
-            <p className="font-headline text-[13px] font-semibold tracking-[0.14em] text-[#D4AF37] sm:text-[14px]">
+            <p className="font-headline text-[13px] font-semibold tracking-[0.14em] text-[#D89C13] sm:text-[14px]">
               {company.name}
             </p>
             <h1 className="font-headline mt-1 text-[22px] font-bold uppercase tracking-[0.04em] text-white sm:text-[28px]">
@@ -135,7 +135,7 @@ export function PhysicalCard({ employee, company }: Props) {
             <p className="font-body mt-2 text-[13px] font-normal text-white/85 sm:text-[14px]">
               {employee.position}
             </p>
-            <div className="mt-2 h-px w-16 bg-gradient-to-r from-[#D4AF37] to-transparent" />
+            <div className="mt-2 h-px w-16 bg-gradient-to-r from-[#D89C13] to-transparent" />
 
             <div className="mt-5 flex flex-col gap-2.5">
               {employee.phone ? (
@@ -149,17 +149,17 @@ export function PhysicalCard({ employee, company }: Props) {
           </div>
 
           <div className="flex flex-col items-center justify-center gap-3 sm:items-end">
-            <div className="rounded-xl bg-white p-2.5 shadow-[0_12px_28px_rgba(212,175,55,0.25)]">
+            <div className="rounded-xl bg-white p-2.5 shadow-[0_12px_28px_rgba(216,156,19,0.25)]">
               <QRCodeSVG
                 value={qrValue}
                 size={132}
                 level="M"
                 bgColor="#ffffff"
-                fgColor="#050505"
+                fgColor="#252525"
                 includeMargin={false}
               />
             </div>
-            <p className="font-body max-w-[160px] text-center text-[10px] font-normal leading-snug tracking-[0.08em] text-[#D4AF37]/85 sm:text-right">
+            <p className="font-body max-w-[160px] text-center text-[10px] font-normal leading-snug tracking-[0.08em] text-[#D89C13]/85 sm:text-right">
               Scan for digital namecard
             </p>
           </div>
@@ -168,7 +168,8 @@ export function PhysicalCard({ employee, company }: Props) {
 
       <Link
         href={digitalHref}
-        className="font-headline rounded-full border border-[#D4AF37]/40 bg-[#D4AF37]/10 px-5 py-2.5 text-[13px] font-semibold text-[#F0D78C] transition hover:bg-[#D4AF37]/20"
+        className="font-headline rounded-full border border-[#D89C13]/40 bg-[#D89C13]/10 px-5 py-2.5 text-[13px] font-semibold transition hover:bg-[#D89C13]/20"
+        style={{ color: "#EED89D" }}
       >
         Open digital namecard →
       </Link>

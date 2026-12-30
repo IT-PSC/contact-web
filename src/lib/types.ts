@@ -1,22 +1,21 @@
+export type CompanyLocaleContent = {
+  name: string;
+  slogan: string;
+};
+
 export type CompanySettings = {
   name: string;
   logoUrl: string;
   slogan: string;
+  languages?: string[];
+  localeContent?: Record<string, CompanyLocaleContent>;
 };
 
 /** Slug for a spoken language (preset or custom). */
 export type SpokenLanguage = string;
 
-export type ContactType =
-  | "phone"
-  | "telegram"
-  | "facebook"
-  | "tiktok"
-  | "linkedin"
-  | "whatsapp"
-  | "instagram"
-  | "website"
-  | "custom";
+/** Built-in or admin-created contact type slug, e.g. "phone", "line". */
+export type ContactType = string;
 
 export type ContactLink = {
   id: string;
@@ -52,9 +51,20 @@ export type Employee = {
   updatedAt: string;
 };
 
+export type ContactTypeDef = {
+  id: string;
+  name: string;
+  slug: string;
+  builtin: boolean;
+  kind: "phone" | "link";
+  icon: string;
+  createdAt: string;
+};
+
 export type CardPayload = {
   employee: Employee;
   company: CompanySettings;
   departmentName: string;
   departmentLocaleNames?: Record<string, string>;
+  contactTypes?: ContactTypeDef[];
 };

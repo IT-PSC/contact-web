@@ -1,4 +1,9 @@
-import type { Employee, EmployeeLocaleContent } from "@/lib/types";
+import type {
+  CompanyLocaleContent,
+  CompanySettings,
+  Employee,
+  EmployeeLocaleContent,
+} from "@/lib/types";
 
 export type DepartmentNameSource = {
   name?: string;
@@ -65,4 +70,38 @@ export function resolveDepartmentName(
   }
   if (names[cardLang]?.trim()) return names[cardLang].trim();
   return source.name?.trim() || fallback;
+}
+
+export function resolveCompanyLocale(
+  company: Pick<CompanySettings, "name" | "slogan" | "localeContent">,
+  cardLang: "en" | "km" | "zh" | string,
+): CompanyLocaleContent {
+  const content = company.localeContent ?? {};
+  const aliases =
+    cardLang in CARD_LANG_ALIASES
+      ? CARD_LANG_ALIASES[cardLang as "en" | "km" | "zh"]
+      : [cardLang];
+
+  for (const slug of aliases) {
+    const localized = content[slug];
+    if (localized?.name?.trim() || localized?.slogan?.trim()) {
+      return {
+        name: localized.name?.trim() || company.name,
+        slogan: localized.slogan?.trim() || company.slogan,
+      };
+    }
+  }
+
+  const direct = content[cardLang];
+  if (direct) {
+    return {
+      name: direct.name?.trim() || company.name,
+      slogan: direct.slogan?.trim() || company.slogan,
+    };
+  }
+
+  return {
+    name: company.name,
+    slogan: company.slogan,
+  };
 }

@@ -3,9 +3,9 @@
 
 :root {
   color-scheme: light only;
-  --gold: #d4af37;
-  --gold-soft: #f0d78c;
-  --ink: #050505;
+  --gold: #d89c13;
+  --gold-soft: #eed89d;
+  --ink: #252525;
   --font-headline: "Kantumruy Pro", "Dangrek", "PingFang SC", "Noto Sans SC", sans-serif;
   --font-body: "Dangrek", "Kantumruy Pro", "PingFang SC", "Noto Sans SC", sans-serif;
 }
@@ -30,12 +30,12 @@ body {
 
 body {
   margin: 0;
-  color: #f3f3f3;
+  color: #ffffff;
   font-family: var(--font-body);
   font-weight: 400;
   background:
-    radial-gradient(900px 480px at 50% -8%, rgba(212, 175, 55, 0.16), transparent 55%),
-    linear-gradient(180deg, #050505 0%, #111 55%, #0a0a0a 100%);
+    radial-gradient(900px 480px at 50% -8%, rgba(216, 156, 19, 0.18), transparent 55%),
+    linear-gradient(180deg, #252525 0%, #252525 55%, #1c1c1c 100%);
   background-attachment: fixed;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;

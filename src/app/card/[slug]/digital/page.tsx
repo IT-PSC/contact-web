@@ -55,6 +55,7 @@ export default async function DigitalCardPage({ params }: Props) {
         company={card.company}
         departmentName={card.departmentName}
         departmentLocaleNames={card.departmentLocaleNames}
+        contactTypes={card.contactTypes}
       />
     </main>
   );

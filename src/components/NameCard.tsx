@@ -14,10 +14,13 @@ import {
   resolveEmployeeContacts,
 } from "@/lib/contacts";
 import {
+  resolveCompanyLocale,
   resolveDepartmentName,
   resolveEmployeeLocale,
 } from "@/lib/locale-content";
-import type { CompanySettings, Employee } from "@/lib/types";
+import { contactIconForType } from "@/lib/contact-icons";
+import type { CompanySettings, ContactTypeDef, Employee } from "@/lib/types";
+import { ContactTypeIcon } from "./ContactTypeIcon";
 
 /** Reveal child animations when scrolled into view */
 function useScrollReveal<T extends HTMLElement>() {
@@ -139,129 +142,8 @@ type Props = {
   company: CompanySettings;
   departmentName: string;
   departmentLocaleNames?: Record<string, string>;
+  contactTypes?: ContactTypeDef[];
 };
-
-function ContactIcon({ type }: { type: string }) {
-  const common = {
-    width: 16,
-    height: 16,
-    viewBox: "0 0 24 24",
-    fill: "none",
-    "aria-hidden": true as const,
-  };
-
-  if (type === "phone") {
-    return (
-      <svg
-        width="15"
-        height="15"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="#fff"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden
-        className="mx-auto block"
-      >
-        <path d="M22 16.9v3a2 2 0 0 1-2.2 2 18 18 0 0 1-7.9-2.8 18 18 0 0 1-5.6-5.6A18 18 0 0 1 3.5 5.6a2 2 0 0 1 2-2.2h3a2 2 0 0 1 2 1.7c.1 1 .3 1.9.6 2.7a2 2 0 0 1-.5 2.1l-1.3 1.3a14 14 0 0 0 5 5l1.3-1.3a2 2 0 0 1 2.1-.5c.9.3 1.8.5 2.7.6a2 2 0 0 1 1.6 1.9Z" />
-      </svg>
-    );
-  }
-  if (type === "telegram") {
-    return (
-      <svg
-        width="15"
-        height="15"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="#fff"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden
-        className="mx-auto block"
-      >
-        <path d="M2 11.1 22 3l-3.7 18-6.8-5-3.3 3.2-1-6.2L2 11.1Z" />
-        <path d="m7.2 13 10.5-6-6.2 9" />
-      </svg>
-    );
-  }
-  if (type === "facebook") {
-    return (
-      <svg
-        width="9"
-        height="15"
-        viewBox="0 0 44.6964 74"
-        fill="none"
-        aria-hidden
-        className="mx-auto block overflow-visible"
-      >
-        <path
-          d="M26.645 42.6953V72H13.1834V42.6953H2V30.8129H13.1834V26.4896C13.1834 10.4394 19.8883 2 34.0747 2C38.4238 2 39.5111 2.69896 41.8927 3.26849V15.0215C39.2263 14.5555 38.4756 14.2966 35.7056 14.2966C32.4179 14.2966 30.6575 15.2286 29.0525 17.0666C27.4475 18.9046 26.645 22.0888 26.645 26.645V30.8388H41.8927L37.8025 42.7212H26.645V42.6953Z"
-          stroke="#fff"
-          strokeWidth="4"
-        />
-      </svg>
-    );
-  }
-  if (type === "tiktok") {
-    return (
-      <svg
-        width="13"
-        height="15"
-        viewBox="0 0 65 74"
-        fill="none"
-        aria-hidden
-        className="mx-auto block overflow-visible"
-      >
-        <path
-          d="M46.5893 4.66285L44.9004 2H34.6802V25.9831L34.6454 49.4092C34.6628 49.5833 34.6802 49.7747 34.6802 49.9488C34.6802 55.814 29.9097 60.6002 24.0248 60.6002C18.1399 60.6002 13.3693 55.8314 13.3693 49.9488C13.3693 44.0835 18.1399 39.2974 24.0248 39.2974C25.2435 39.2974 26.4275 39.5236 27.5244 39.9065V28.2108C26.3927 28.0194 25.2261 27.915 24.0248 27.915C11.8894 27.9324 2 37.818 2 49.9662C2 62.1144 11.8894 72 24.0422 72C36.195 72 46.0844 62.1144 46.0844 49.9662V22.1019C50.4893 26.5052 56.1827 30.8041 62.4854 32.179V20.2223C55.643 17.1939 48.8353 8.24814 46.5893 4.66285Z"
-          stroke="#fff"
-          strokeWidth="4"
-        />
-      </svg>
-    );
-  }
-  if (type === "linkedin") {
-    return (
-      <svg
-        width="15"
-        height="15"
-        viewBox="0 0 74 74"
-        fill="none"
-        aria-hidden
-        className="mx-auto block overflow-visible"
-      >
-        <path
-          d="M3.17969 25.0188H17.8066V71.6631H3.17969V25.0188Z"
-          stroke="#fff"
-          strokeWidth="4"
-        />
-        <path
-          d="M57.3732 24.0077C56.834 23.9403 56.2611 23.9066 55.6881 23.8729C47.4984 23.5358 42.8812 28.389 41.2635 30.4786C40.8254 31.0515 40.6231 31.3885 40.6231 31.3885V25.1536H26.6366V71.7978H40.6231H41.2635C41.2635 67.0457 41.2635 62.3274 41.2635 57.5753C41.2635 55.014 41.2635 52.4526 41.2635 49.8912C41.2635 46.7231 41.0276 43.3529 42.6116 40.4545C43.9597 38.0279 46.3862 36.8146 49.1161 36.8146C57.2047 36.8146 57.3732 44.1281 57.3732 44.8021C57.3732 44.8358 57.3732 44.8695 57.3732 44.8695V72H72.0001V41.5667C72.0001 31.1526 66.7088 25.0188 57.3732 24.0077Z"
-          stroke="#fff"
-          strokeWidth="4"
-        />
-        <path
-          d="M18.9861 10.493C18.9861 15.1836 15.1836 18.986 10.493 18.986C5.80244 18.986 2 15.1836 2 10.493C2 5.80246 5.80244 2 10.493 2C15.1836 2 18.9861 5.80246 18.9861 10.493Z"
-          stroke="#fff"
-          strokeWidth="4"
-        />
-      </svg>
-    );
-  }
-  return (
-    <svg {...common}>
-      <path
-        d="M7 9.5A4.5 4.5 0 0111.5 5H14a4 4 0 010 8h-2M17 14.5A4.5 4.5 0 0112.5 19H10a4 4 0 010-8h2"
-        stroke="#fff"
-        strokeWidth="1.7"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
-}
 
 function SloganText({ slogan }: { slogan: string }) {
   const words = slogan.trim().split(/\s+/).filter(Boolean);
@@ -281,7 +163,7 @@ function SloganText({ slogan }: { slogan: string }) {
             <span key={`${word}-${wordIndex}`}>
               <span
                 className={
-                  wordIndex === 0 ? "text-[#d69b13]" : "text-white"
+                  wordIndex === 0 ? "text-[#D89C13]" : "text-white"
                 }
               >
                 {word}
@@ -300,13 +182,13 @@ function BioText({ bio }: { bio: string }) {
   if (words.length === 0) return null;
 
   return (
-    <p className="font-body mx-auto mt-3.5 max-w-[380px] px-2 text-[20px] leading-[1.65] text-white/90">
+    <p className="font-headline mx-auto mt-1 max-w-[380px] px-1 text-[18px] font-normal leading-[1.35] text-white">
       {words.map((word, index) => (
         <span key={`${word}-${index}`}>
           <span
             className={
               index % 3 === 1
-                ? "font-headline font-semibold text-[#d69b13]"
+                ? "font-semibold text-[#D89C13]"
                 : "font-normal"
             }
           >
@@ -363,7 +245,7 @@ function InfoPill({
           "inset 0 1px 0 rgba(255,255,255,0.22), inset 0 -1px 0 rgba(0,0,0,0.2)",
       }}
     >
-      <span className="font-headline whitespace-nowrap text-left text-[14px] font-medium uppercase tracking-[0.04em] text-white/90 @min-[410px]:text-[15px]">
+      <span className="font-headline whitespace-nowrap text-left text-[14px] font-semibold uppercase tracking-[0.04em] text-white @min-[410px]:text-[15px]">
         {label}:
       </span>
       <span className="font-headline min-w-0 whitespace-nowrap text-center text-[13px] font-semibold leading-tight text-white @min-[360px]:text-[15px] @min-[410px]:text-[16px]">
@@ -378,6 +260,7 @@ export function NameCard({
   company,
   departmentName,
   departmentLocaleNames,
+  contactTypes,
 }: Props) {
   const [lang, setLang] = useState<Lang>("en");
   const t = labels[lang];
@@ -389,10 +272,11 @@ export function NameCard({
     () =>
       resolveEmployeeContacts(employee).map((item) => ({
         type: item.type,
+        icon: contactIconForType(item.type, contactTypes),
         label: contactDisplayLabel(item),
         href: contactHref(item),
       })),
-    [employee],
+    [contactTypes, employee],
   );
 
   const localized = useMemo(
@@ -410,6 +294,11 @@ export function NameCard({
     [departmentLocaleNames, departmentName, lang],
   );
 
+  const localizedCompany = useMemo(
+    () => resolveCompanyLocale(company, lang),
+    [company, lang],
+  );
+
   const infoRows = [
     { id: "name", label: t.name, value: localized.name },
     { id: "position", label: t.position, value: localized.position },
@@ -418,7 +307,7 @@ export function NameCard({
   ];
 
   const bioText =
-    localized.bio || `${localized.position} · ${company.name}`;
+    localized.bio || `${localized.position} · ${localizedCompany.name}`;
 
   const scrollRef = useScrollReveal<HTMLElement>();
 
@@ -426,7 +315,7 @@ export function NameCard({
     <article
       ref={scrollRef}
       lang={lang === "zh" ? "zh" : lang}
-      className="namecard font-body @container relative mx-auto grid w-full max-w-[430px] overflow-hidden rounded-[24px] bg-[#0b0b0b] text-white shadow-[0_28px_80px_rgba(0,0,0,0.55)]"
+      className="namecard font-body @container relative mx-auto grid w-full max-w-[430px] overflow-hidden rounded-[24px] bg-[#252525] text-white shadow-[0_28px_80px_rgba(0,0,0,0.55)]"
     >
       {/* Locked to the template ratio so the artwork cannot stretch or shift */}
       <div
@@ -444,31 +333,31 @@ export function NameCard({
 
       <div className="relative z-10 col-start-1 row-start-1">
       {/* Header */}
-      <section className="relative z-10 px-5 pb-8 pt-8 text-center text-white">
+      <section className="relative z-10 px-5 pb-8 pt-5 text-center text-white">
         <div className="nc-anim nc-anim-d1 relative mx-auto mb-1 flex justify-center">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={logoSrc}
-            alt={company.name}
-            className="h-[84px] w-[84px] object-contain"
+            alt={localizedCompany.name}
+            className="h-[72px] w-[72px] object-contain @min-[410px]:h-[84px] @min-[410px]:w-[84px]"
           />
         </div>
 
         <div
-          className="nc-anim-scale nc-anim-d2 relative mx-auto -mt-1 mb-2 h-[154px] w-[154px] rounded-full p-[3.5px] shadow-[0_8px_18px_rgba(168,118,20,0.25)]"
+          className="nc-anim-scale nc-anim-d2 relative mx-auto -mt-1 mb-0 h-[154px] w-[154px] rounded-full p-[3.5px] shadow-[0_8px_18px_rgba(216,156,19,0.28)]"
           style={{
             background:
-              "#d79c14",
+              "#D89C13",
           }}
         >
           <div
               className="h-full w-full rounded-full p-[3px]"
               style={{
                 background: "#e7b24a",
-                boxShadow: "0 6px 10px rgba(0,0,0,0.3), 0 12px 25px rgba(168,118,20,0.4), inset 0 2px 3px rgba(255,255,255,0.35)"
+                boxShadow: "0 6px 10px rgba(0,0,0,0.3), 0 12px 25px rgba(216,156,19,0.35), inset 0 2px 3px rgba(255,255,255,0.35)"
               }}
             >
-              <div className="h-full w-full overflow-hidden rounded-full bg-black">
+              <div className="h-full w-full overflow-hidden rounded-full bg-[#252525]">
                 {photoSrc ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
@@ -477,7 +366,7 @@ export function NameCard({
                     className="h-full w-full object-cover"
                   />
                 ) : (
-                  <div className="font-headline flex h-full w-full items-center justify-center bg-[linear-gradient(145deg,#2a2a2a,#D4AF37)] text-[36px] font-bold text-black">
+                  <div className="font-headline flex h-full w-full items-center justify-center bg-[linear-gradient(145deg,#252525,#D89C13)] text-[36px] font-bold text-[#252525]">
                     {localized.name
                       .split(" ")
                       .slice(0, 2)
@@ -495,7 +384,7 @@ export function NameCard({
             {`${t.intro} ${localized.name}.`}
           </span>
         </h1>
-        <div className="nc-anim nc-anim-d4 relative pb-8 pt-2">
+        <div className="nc-anim nc-anim-d4 relative pb-16 pt-5">
           <BioText bio={bioText} />
         </div>
       </section>
@@ -516,12 +405,12 @@ export function NameCard({
 
       {/* Slogan */}
       <section className="nc-anim nc-anim-d5 relative z-10 px-5 py-10 text-center">
-        <SloganText slogan={company.slogan} />
+        <SloganText slogan={localizedCompany.slogan} />
       </section>
 
       {/* Personal contacts */}
       <section className="relative z-10 px-5 pb-8 pt-0">
-        <h2 className="nc-anim nc-anim-d5 font-headline mb-5 text-center text-[clamp(20px,5.4vw,28px)] font-bold uppercase tracking-[0.1em] text-white">
+        <h2 className="nc-anim nc-anim-d5 font-headline mb-5 text-center text-[clamp(20px,5.4vw,28px)] font-bold uppercase tracking-[0.1em] text-[#D89C13]">
           {t.personalContact}
         </h2>
 
@@ -540,7 +429,7 @@ export function NameCard({
                 {...(item.type === "phone"
                   ? {}
                   : { target: "_blank", rel: "noreferrer" })}
-                className={`nc-anim nc-pill-hover grid grid-cols-[3.5rem_minmax(0,1fr)] items-center rounded-full border border-white/40 px-2.5 py-1.5 backdrop-blur-[10px] hover:border-white/55 @min-[410px]:grid-cols-[5.5rem_minmax(0,1fr)] nc-anim-d${Math.min(index + 5, 8)}`}
+                className={`nc-anim nc-pill-hover relative flex items-center rounded-full border border-white/40 px-2.5 py-1.5 backdrop-blur-[10px] hover:border-white/55 nc-anim-d${Math.min(index + 5, 8)}`}
                 style={{
                   background:
                     "linear-gradient(180deg, rgba(110,110,110,0.45) 0%, rgba(50,50,50,0.58) 100%)",
@@ -550,12 +439,12 @@ export function NameCard({
               >
                 <span
                   className={`inline-flex h-6 w-6 items-center justify-center self-center border border-white/70 bg-transparent ${
-                    item.type === "linkedin" ? "rounded-none" : "rounded-full"
+                    item.icon === "linkedin" ? "rounded-none" : "rounded-full"
                   }`}
                 >
-                  <ContactIcon type={item.type} />
+                  <ContactTypeIcon icon={item.icon} />
                 </span>
-                <span className="font-headline min-w-0 truncate text-center text-[13px] font-normal text-white @min-[360px]:text-[15px] @min-[410px]:text-[16px]">
+                <span className="font-headline pointer-events-none absolute left-1/2 top-1/2 max-w-[calc(100%-4.75rem)] -translate-x-1/2 -translate-y-1/2 truncate text-center text-[13px] font-normal text-white @min-[360px]:text-[15px] @min-[410px]:text-[16px]">
                   {item.label}
                 </span>
               </a>
@@ -564,7 +453,7 @@ export function NameCard({
         </div>
 
         <div className="nc-anim nc-anim-d7 text-center">
-          <p className="font-headline pt-4 pb-4 text-[clamp(20px,5.4vw,28px)] font-bold uppercase tracking-[0.1em] text-white">
+          <p className="font-headline pt-4 pb-4 text-[clamp(20px,5.4vw,28px)] font-bold uppercase tracking-[0.1em] text-[#D89C13]">
             {t.language}
           </p>
           <div className="flex flex-wrap items-center justify-center gap-3">
@@ -598,7 +487,8 @@ export function NameCard({
           className="nc-anim nc-anim-d8 nc-cta-pulse font-headline mt-7 flex w-full items-center justify-center rounded-full px-5 py-1.5 text-[22px] font-bold text-white transition hover:brightness-105"
           style={{
             background:
-              "linear-gradient(90deg, #d69b13 0%,rgb(235, 205, 122) 40%, #D4AF37 55%, #d69b13 100%)",
+              "linear-gradient(90deg, #D89C13 0%, #EED89D 42%, #D89C13 100%)",
+            color: "#FFFFFF",
           }}
         >
           {t.addToContact}
