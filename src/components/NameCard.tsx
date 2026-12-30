@@ -2,6 +2,7 @@
 
 import {
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -156,7 +157,7 @@ function SloganText({ slogan }: { slogan: string }) {
   }
 
   return (
-    <p className="font-headline relative w-full text-center text-[clamp(20px,5.4vw,28.4px)] font-bold uppercase leading-[1.2] tracking-[0.1em]">
+    <p className="font-headline relative w-full text-center text-[28.4px] font-bold uppercase leading-[1.2] tracking-[0.1em]">
       {lines.map((line, lineIndex) => (
         <span key={`line-${lineIndex}`} className="block">
           {line.map((word, wordIndex) => (
@@ -225,6 +226,53 @@ function GlassPill({
 }
 
 const TEMPLATE_BG = "/backgrounds/sandai-namecard-template-02.jpg";
+const CARD_WIDTH = 430;
+
+/** Keep the 430px desktop card design and scale it to the phone width. */
+function NameCardScaler({ children }: { children: ReactNode }) {
+  const frameRef = useRef<HTMLDivElement>(null);
+  const innerRef = useRef<HTMLDivElement>(null);
+  const [scale, setScale] = useState(1);
+  const [frameHeight, setFrameHeight] = useState<number>();
+
+  useLayoutEffect(() => {
+    const frame = frameRef.current;
+    const inner = innerRef.current;
+    if (!frame || !inner) return;
+
+    const update = () => {
+      const available = frame.clientWidth;
+      const nextScale = available > 0 ? Math.min(1, available / CARD_WIDTH) : 1;
+      setScale(nextScale);
+      setFrameHeight(inner.offsetHeight * nextScale);
+    };
+
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(frame);
+    observer.observe(inner);
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <div
+      ref={frameRef}
+      className="relative mx-auto w-full max-w-[430px]"
+      style={{ height: frameHeight }}
+    >
+      <div
+        ref={innerRef}
+        style={{
+          width: CARD_WIDTH,
+          transform: `scale(${scale})`,
+          transformOrigin: "top left",
+        }}
+      >
+        {children}
+      </div>
+    </div>
+  );
+}
 
 function InfoPill({
   label,
@@ -237,7 +285,7 @@ function InfoPill({
 }) {
   return (
     <div
-      className={`nc-anim grid min-h-[42px] grid-cols-[7.25rem_minmax(0,1fr)] items-center rounded-full border border-white/25 px-2.5 py-2 @min-[360px]:px-3 @min-[410px]:px-4 ${delayClass}`}
+      className={`nc-anim grid min-h-[42px] grid-cols-[7.25rem_minmax(0,1fr)] items-center rounded-full border border-white/25 px-4 py-2 ${delayClass}`}
       style={{
         background:
           "linear-gradient(90deg, rgba(62,62,62,0.78) 0%, rgba(88,88,88,0.7) 50%, rgba(62,62,62,0.78) 100%)",
@@ -245,10 +293,10 @@ function InfoPill({
           "inset 0 1px 0 rgba(255,255,255,0.22), inset 0 -1px 0 rgba(0,0,0,0.2)",
       }}
     >
-      <span className="font-headline whitespace-nowrap text-left text-[14px] font-semibold uppercase tracking-[0.04em] text-white @min-[410px]:text-[15px]">
+      <span className="font-headline whitespace-nowrap text-left text-[15px] font-semibold uppercase tracking-[0.04em] text-white">
         {label}:
       </span>
-      <span className="font-headline min-w-0 whitespace-nowrap text-center text-[13px] font-semibold leading-tight text-white @min-[360px]:text-[15px] @min-[410px]:text-[16px]">
+      <span className="font-headline min-w-0 whitespace-nowrap text-center text-[16px] font-semibold leading-tight text-white">
         {value}
       </span>
     </div>
@@ -312,10 +360,11 @@ export function NameCard({
   const scrollRef = useScrollReveal<HTMLElement>();
 
   return (
+    <NameCardScaler>
     <article
       ref={scrollRef}
       lang={lang === "zh" ? "zh" : lang}
-      className="namecard font-body @container relative mx-auto grid w-full max-w-[430px] overflow-hidden rounded-[24px] bg-[#252525] text-white shadow-[0_28px_80px_rgba(0,0,0,0.55)]"
+      className="namecard font-body relative mx-auto grid w-[430px] overflow-hidden rounded-[24px] bg-[#252525] text-white shadow-[0_28px_80px_rgba(0,0,0,0.55)]"
     >
       {/* Locked to the template ratio so the artwork cannot stretch or shift */}
       <div
@@ -339,7 +388,7 @@ export function NameCard({
           <img
             src={logoSrc}
             alt={localizedCompany.name}
-            className="h-[72px] w-[72px] object-contain @min-[410px]:h-[84px] @min-[410px]:w-[84px]"
+            className="h-[84px] w-[84px] object-contain"
           />
         </div>
 
@@ -379,8 +428,8 @@ export function NameCard({
         </div>
 
         <h1 className="font-headline relative text-center font-bold leading-[1.1] tracking-tight text-white mt-3">
-          <span className="block text-[clamp(20px,5.2vw,24px)]">{t.hello}</span>
-          <span className="mt-0.5 block text-[clamp(20px,5.2vw,24px)]">
+          <span className="block text-[24px]">{t.hello}</span>
+          <span className="mt-0.5 block text-[24px]">
             {`${t.intro} ${localized.name}.`}
           </span>
         </h1>
@@ -390,7 +439,7 @@ export function NameCard({
       </section>
 
       {/* Info text only — pushed down with padding; background stays put */}
-      <section className="relative z-10 px-4 pb-29 pt-29 sm:px-5">
+      <section className="relative z-10 px-5 pb-29 pt-29">
         <div className="mx-auto mb-0 w-full max-w-[400px] space-y-3.5">
           {infoRows.map((row, index) => (
             <InfoPill
@@ -410,7 +459,7 @@ export function NameCard({
 
       {/* Personal contacts */}
       <section className="relative z-10 px-5 pb-8 pt-0">
-        <h2 className="nc-anim nc-anim-d5 font-headline mb-5 text-center text-[clamp(20px,5.4vw,28px)] font-bold uppercase tracking-[0.1em] text-[#D89C13]">
+        <h2 className="nc-anim nc-anim-d5 font-headline mb-5 text-center text-[28px] font-bold uppercase tracking-[0.1em] text-[#D89C13]">
           {t.personalContact}
         </h2>
 
@@ -444,7 +493,7 @@ export function NameCard({
                 >
                   <ContactTypeIcon icon={item.icon} />
                 </span>
-                <span className="font-headline pointer-events-none absolute left-1/2 top-1/2 max-w-[calc(100%-4.75rem)] -translate-x-1/2 -translate-y-1/2 truncate text-center text-[13px] font-normal text-white @min-[360px]:text-[15px] @min-[410px]:text-[16px]">
+                <span className="font-headline pointer-events-none absolute left-1/2 top-1/2 max-w-[calc(100%-4.75rem)] -translate-x-1/2 -translate-y-1/2 truncate text-center text-[16px] font-normal text-white">
                   {item.label}
                 </span>
               </a>
@@ -453,7 +502,7 @@ export function NameCard({
         </div>
 
         <div className="nc-anim nc-anim-d7 text-center">
-          <p className="font-headline pt-4 pb-4 text-[clamp(20px,5.4vw,28px)] font-bold uppercase tracking-[0.1em] text-[#D89C13]">
+          <p className="font-headline pt-4 pb-4 text-[28px] font-bold uppercase tracking-[0.1em] text-[#D89C13]">
             {t.language}
           </p>
           <div className="flex flex-wrap items-center justify-center gap-3">
@@ -462,7 +511,7 @@ export function NameCard({
                 key={code}
                 type="button"
                 onClick={() => setLang(code)}
-                className={`font-headline nc-pill-hover min-w-[120px] rounded-full border px-8 py-1.5 text-[13px] font-normal text-white backdrop-blur-[8px] @min-[360px]:text-[15px] @min-[410px]:text-[16px] ${
+                className={`font-headline nc-pill-hover min-w-[120px] rounded-full border px-8 py-1.5 text-[16px] font-normal text-white backdrop-blur-[8px] ${
                   lang === code
                     ? "border-white/55"
                     : "border-white/30 hover:border-white/45"
@@ -496,5 +545,6 @@ export function NameCard({
       </section>
       </div>
     </article>
+    </NameCardScaler>
   );
 }
