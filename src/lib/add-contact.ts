@@ -230,17 +230,75 @@ export function isAndroidContactClient(ua: string = navigator.userAgent): boolea
   return /Android|HarmonyOS|OpenHarmony|HuaweiBrowser|ArkWeb/i.test(ua);
 }
 
+export function isAndroidNativeApp(ua: string = navigator.userAgent): boolean {
+  return /SANDAIContactApp/i.test(ua);
+}
+
+type AndroidContactBridge = {
+  openAddContact: (payloadJson: string) => string;
+};
+
+type AndroidContactBridgeResult = {
+  ok: boolean;
+  error?: string;
+};
+
+function getAndroidContactBridge(): AndroidContactBridge | null {
+  if (typeof window === "undefined") return null;
+  const bridge = (
+    window as Window & { AndroidContactBridge?: AndroidContactBridge }
+  ).AndroidContactBridge;
+  if (!bridge || typeof bridge.openAddContact !== "function") return null;
+  return bridge;
+}
+
+function parseAndroidBridgeResult(raw: string): AndroidContactBridgeResult {
+  try {
+    const parsed = JSON.parse(raw) as AndroidContactBridgeResult;
+    if (typeof parsed?.ok === "boolean") return parsed;
+  } catch {
+    // The native bridge always returns JSON; treat anything else as failure.
+  }
+  return { ok: false, error: "invalid_bridge_response" };
+}
+
+function openNativeAndroidContact(
+  employee: Employee,
+  company: CompanySettings,
+): AndroidContactBridgeResult {
+  const bridge = getAndroidContactBridge();
+  if (!bridge) {
+    return { ok: false, error: "bridge_unavailable" };
+  }
+
+  const payload = buildContactPayload(employee, company);
+  const raw = bridge.openAddContact(
+    JSON.stringify({
+      name: payload.name,
+      phones: payload.phones,
+      email: payload.email,
+      company: payload.company,
+      title: payload.title,
+      notes: payload.notes,
+    }),
+  );
+  return parseAndroidBridgeResult(raw);
+}
+
 export function isHuaweiOrHarmonyClient(ua: string): boolean {
   return /HuaweiBrowser|HarmonyOS|OpenHarmony|ArkWeb|HUAWEI|HONOR/i.test(ua);
 }
 
 export function describeAddContactClient(ua: string, nav?: NavigatorLike) {
   const ios = nav ? isIosDevice(nav) : isIosUserAgent(ua);
-  const android = !ios && isAndroidContactClient(ua);
+  const nativeApp = !ios && isAndroidNativeApp(ua);
+  const android = !ios && (nativeApp || isAndroidContactClient(ua));
   return {
     userAgent: ua,
     ios,
     android,
+    nativeApp,
+    nativeBridge: typeof window !== "undefined" && !!getAndroidContactBridge(),
     huaweiOrHarmony: isHuaweiOrHarmonyClient(ua),
     desktop: !ios && !android,
   };
@@ -297,6 +355,9 @@ export function resolveAddToContactHref(
   const ua =
     typeof navigator === "undefined" ? "" : navigator.userAgent;
   if (typeof navigator !== "undefined" && isIosDevice()) return fallbackPath;
+  if (isAndroidNativeApp(ua) || getAndroidContactBridge()) {
+    return "#add-to-contact";
+  }
   if (!isAndroidContactClient(ua)) return fallbackPath;
 
   return buildAndroidContactIntentUrl(
@@ -313,6 +374,7 @@ export function buildServerAddToContactHref(input: {
   pageUrl: string;
 }): string {
   if (isIosUserAgent(input.userAgent)) return input.fallbackPath;
+  if (isAndroidNativeApp(input.userAgent)) return "#add-to-contact";
   if (!isAndroidContactClient(input.userAgent)) return input.fallbackPath;
 
   return buildAndroidContactIntentUrl(
@@ -367,6 +429,22 @@ export function handleAddToContactClick(
       openIosContactPreview(buildContactVCard(input.employee, input.company));
     } catch (error) {
       warnAddContact("iOS vCard handoff failed", error);
+    }
+    return;
+  }
+
+  if (client.nativeBridge || client.nativeApp || getAndroidContactBridge()) {
+    event.preventDefault();
+    logAddContact("native Android bridge launch attempted");
+    try {
+      const result = openNativeAndroidContact(input.employee, input.company);
+      if (result.ok) {
+        logAddContact("native Android Contacts editor requested", result);
+      } else {
+        warnAddContact("native Android Contacts launch failed", result);
+      }
+    } catch (error) {
+      warnAddContact("native Android bridge threw", error);
     }
     return;
   }
