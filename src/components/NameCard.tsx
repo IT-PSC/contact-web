@@ -378,7 +378,7 @@ export function NameCard({
             </div>
         </div>
 
-        <h1 className="font-headline relative text-center font-bold leading-[1.1] tracking-tight text-white">
+        <h1 className="font-headline relative text-center font-bold leading-[1.1] tracking-tight text-white mt-3">
           <span className="block text-[clamp(20px,5.2vw,24px)]">{t.hello}</span>
           <span className="mt-0.5 block text-[clamp(20px,5.2vw,24px)]">
             {`${t.intro} ${localized.name}.`}
