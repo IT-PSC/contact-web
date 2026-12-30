@@ -33,5 +33,5 @@ export async function fetchCard(slug: string): Promise<CardPayload | null> {
 }
 
 export function vcardUrl(slug: string): string {
-  return `${BACKEND_API_URL}/api/public/cards/${encodeURIComponent(slug)}/vcard`;
+  return `/card/${encodeURIComponent(slug)}/vcard`;
 }
