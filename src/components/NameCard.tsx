@@ -8,10 +8,6 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import {
-  handleAddToContactClick,
-  resolveAddToContactHref,
-} from "@/lib/add-contact";
 import { mediaUrl, vcardUrl } from "@/lib/api";
 import {
   contactDisplayLabel,
@@ -101,6 +97,7 @@ const labels: Record<
     personalContact: string;
     language: string;
     addToContact: string;
+    androidContactHint: string;
     languages: { km: string; en: string; zh: string };
   }
 > = {
@@ -114,6 +111,8 @@ const labels: Record<
     personalContact: "PERSONAL CONTACT",
     language: "LANGUAGE",
     addToContact: "Add To Contact",
+    androidContactHint:
+      "If a contact file downloads, tap it and choose Contacts.",
     languages: { km: "Khmer", en: "English", zh: "Chinese" },
   },
   km: {
@@ -126,6 +125,8 @@ const labels: Record<
     personalContact: "ទំនាក់ទំនងផ្ទាល់ខ្លួន",
     language: "ភាសា",
     addToContact: "បញ្ចូលទំនាក់ទំនង",
+    androidContactHint:
+      "ប្រសិនបើឯកសារទំនាក់ទំនងត្រូវបានទាញយក សូមចុចវា ហើយជ្រើសរើសទំនាក់ទំនង។",
     languages: { km: "ខ្មែរ", en: "អង់គ្លេស", zh: "ចិន" },
   },
   zh: {
@@ -138,6 +139,7 @@ const labels: Record<
     personalContact: "个人联系方式",
     language: "语言",
     addToContact: "添加到通讯录",
+    androidContactHint: "如果下载了联系人文件，请点击该文件并选择通讯录。",
     languages: { km: "高棉语", en: "英语", zh: "中文" },
   },
 };
@@ -149,6 +151,7 @@ type Props = {
   departmentLocaleNames?: Record<string, string>;
   contactTypes?: ContactTypeDef[];
   initialAddToContactHref?: string;
+  showAndroidContactHint?: boolean;
 };
 
 function SloganText({ slogan }: { slogan: string }) {
@@ -315,18 +318,11 @@ export function NameCard({
   departmentLocaleNames,
   contactTypes,
   initialAddToContactHref,
+  showAndroidContactHint = false,
 }: Props) {
   const [lang, setLang] = useState<Lang>("en");
-  const [addToContactHref, setAddToContactHref] = useState(
-    () => initialAddToContactHref || vcardUrl(employee.slug),
-  );
+  const addToContactHref = initialAddToContactHref || vcardUrl(employee.slug);
   const t = labels[lang];
-
-  useLayoutEffect(() => {
-    setAddToContactHref(
-      resolveAddToContactHref(employee, company, vcardUrl(employee.slug)),
-    );
-  }, [company, employee]);
 
   const logoSrc = mediaUrl(company.logoUrl) || "/sandai-logo.png";
   const photoSrc = mediaUrl(employee.photoUrl);
@@ -548,13 +544,6 @@ export function NameCard({
 
         <a
           href={addToContactHref}
-          onClick={(event) =>
-            handleAddToContactClick(event, {
-              employee,
-              company,
-              fallbackPath: vcardUrl(employee.slug),
-            })
-          }
           className="nc-anim nc-anim-d8 nc-cta-pulse font-headline mt-7 flex w-full items-center justify-center rounded-full px-5 py-1.5 text-[22px] font-bold text-white transition hover:brightness-105"
           style={{
             background:
@@ -564,6 +553,11 @@ export function NameCard({
         >
           {t.addToContact}
         </a>
+        {showAndroidContactHint ? (
+          <p className="font-body mx-auto mt-3 max-w-[360px] text-center text-[13px] leading-snug text-white/70">
+            {t.androidContactHint}
+          </p>
+        ) : null}
       </section>
       </div>
     </article>

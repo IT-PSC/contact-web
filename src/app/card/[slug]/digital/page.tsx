@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { NameCard } from "@/components/NameCard";
-import { buildServerAddToContactHref } from "@/lib/add-contact";
 import { fetchCard, mediaUrl, vcardUrl } from "@/lib/api";
+import { isAndroidContactClient } from "@/lib/contact-client";
 
 export const dynamic = "force-dynamic";
 
@@ -52,20 +52,6 @@ export default async function DigitalCardPage({ params }: Props) {
 
   const headerStore = await headers();
   const userAgent = headerStore.get("user-agent") ?? "";
-  const host =
-    headerStore.get("x-forwarded-host") ?? headerStore.get("host") ?? "";
-  const proto = headerStore.get("x-forwarded-proto") ?? "https";
-  const pageUrl = host
-    ? `${proto}://${host}/card/${encodeURIComponent(slug)}/digital`
-    : `/card/${encodeURIComponent(slug)}/digital`;
-  const fallbackPath = vcardUrl(slug);
-  const initialAddToContactHref = buildServerAddToContactHref({
-    employee: card.employee,
-    company: card.company,
-    fallbackPath,
-    userAgent,
-    pageUrl,
-  });
 
   return (
     <main className="relative z-10 min-h-screen px-3 py-6 sm:px-4 sm:py-10">
@@ -75,7 +61,8 @@ export default async function DigitalCardPage({ params }: Props) {
         departmentName={card.departmentName}
         departmentLocaleNames={card.departmentLocaleNames}
         contactTypes={card.contactTypes}
-        initialAddToContactHref={initialAddToContactHref}
+        initialAddToContactHref={vcardUrl(slug)}
+        showAndroidContactHint={isAndroidContactClient(userAgent)}
       />
     </main>
   );
